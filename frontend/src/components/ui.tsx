@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ Button */
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none",
   {
     variants: {
       variant: {
@@ -21,7 +21,7 @@ export const buttonVariants = cva(
         subtle: "bg-emerald-soft text-forest hover:brightness-95 dark:text-emerald",
         danger: "bg-danger text-white hover:brightness-95",
       },
-      size: { sm: "h-8 px-3 text-xs", md: "h-10 px-4", lg: "h-12 px-6 text-base", icon: "h-9 w-9" },
+      size: { sm: "min-h-9 px-3.5 py-1.5 text-xs", md: "min-h-11 px-4 py-2", lg: "min-h-12 px-6 py-3 text-base", icon: "h-11 w-11" },
     },
     defaultVariants: { variant: "primary", size: "md" },
   },
@@ -63,7 +63,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        "h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm placeholder:text-muted/70 focus:border-emerald focus:outline-none focus:ring-2 focus:ring-emerald/20",
+        "h-11 min-w-0 w-full rounded-xl border border-border bg-surface px-3 text-sm placeholder:text-muted/70 focus:border-emerald focus:outline-none focus:ring-2 focus:ring-emerald/20",
         className,
       )}
       {...p}
@@ -76,7 +76,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   ({ className, ...p }, ref) => (
     <select
       ref={ref}
-      className={cn("h-10 rounded-xl border border-border bg-surface px-3 text-sm focus:border-emerald focus:outline-none focus:ring-2 focus:ring-emerald/20", className)}
+      className={cn("h-11 min-w-0 max-w-full rounded-xl border border-border bg-surface px-3 text-sm focus:border-emerald focus:outline-none focus:ring-2 focus:ring-emerald/20", className)}
       {...p}
     />
   ),
@@ -99,7 +99,7 @@ export function DialogContent({ className, children, title, description }: { cla
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-in" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-2xl scrollbar-thin",
+          "fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto [overflow-wrap:anywhere] rounded-2xl border border-border bg-surface p-6 shadow-2xl scrollbar-thin",
           className,
         )}
       >

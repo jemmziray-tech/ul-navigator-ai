@@ -65,24 +65,24 @@ function QcaTool() {
   const upd = (key: string, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      <Card className="p-5 lg:col-span-2"><h2 className="font-semibold">Working towards a target?</h2><p className="mt-1 text-sm text-muted">Explore the grades you need in your remaining modules.</p><Button asChild className="mt-3" variant="subtle"><Link href="/grade-planner">Open Grade Target Planner</Link></Button><Button asChild className="ml-2 mt-3" variant="outline"><Link href="/curricula">Browse programme modules</Link></Button></Card>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <Card className="p-5 lg:col-span-2"><h2 className="font-semibold">Working towards a target?</h2><p className="mt-1 text-sm text-muted">Explore the grades you need in your remaining modules.</p><Button asChild className="mt-3" variant="subtle"><Link href="/grade-planner">Open Grade Target Planner</Link></Button><Button asChild className="mt-3 sm:ml-2" variant="outline"><Link href="/curricula">Browse programme modules</Link></Button></Card>
       <Card className="p-5">
-        <div className="mb-3 grid grid-cols-[1fr_90px_100px_70px_36px] gap-2 text-xs font-medium text-muted">
+        <div className="mb-3 hidden grid-cols-[minmax(0,1fr)_76px_100px_52px_44px] gap-2 text-xs font-medium text-muted sm:grid">
           <span>Module (optional)</span><span>Credits</span><span>Grade</span><span>Counts</span><span />
         </div>
         <ul className="space-y-2">
           {rows.map((r, i) => (
-            <li key={r.key} className="grid grid-cols-[1fr_90px_100px_70px_36px] items-center gap-2">
-              <Input aria-label={`Module ${i + 1} code`} value={r.code} onChange={(e) => upd(r.key, { code: e.target.value })} placeholder={`e.g. CS4012`} maxLength={20} />
-              <Input aria-label={`Module ${i + 1} credits`} type="number" min={1} max={60} step={0.5} value={r.credits} onChange={(e) => upd(r.key, { credits: Math.max(0.5, Number(e.target.value) || 0) })} />
-              <Select aria-label={`Module ${i + 1} grade`} value={r.grade} onChange={(e) => upd(r.key, { grade: e.target.value })}>
+            <li key={r.key} className="grid grid-cols-2 items-end gap-3 rounded-xl border border-border p-3 sm:grid-cols-[minmax(0,1fr)_76px_100px_52px_44px] sm:items-center sm:gap-2 sm:border-0 sm:p-0">
+              <label className="col-span-2 min-w-0 sm:col-span-1"><span className="mb-1.5 block text-xs text-muted sm:hidden">Module {i + 1} (optional)</span><Input aria-label={`Module ${i + 1} code`} value={r.code} onChange={(e) => upd(r.key, { code: e.target.value })} placeholder={`e.g. CS4012`} maxLength={20} /></label>
+              <label className="min-w-0"><span className="mb-1.5 block text-xs text-muted sm:hidden">Credits</span><Input aria-label={`Module ${i + 1} credits`} type="number" min={1} max={60} step={0.5} value={r.credits} onChange={(e) => upd(r.key, { credits: Math.max(0.5, Number(e.target.value) || 0) })} /></label>
+              <label className="min-w-0"><span className="mb-1.5 block text-xs text-muted sm:hidden">Grade</span><Select className="w-full" aria-label={`Module ${i + 1} grade`} value={r.grade} onChange={(e) => upd(r.key, { grade: e.target.value })}>
                 {(grades.length ? grades : [{ grade: r.grade, qpv: 0 }]).map((g) => <option key={g.grade} value={g.grade}>{g.grade}{grades.length ? ` (${g.qpv.toFixed(2)})` : ""}</option>)}
-              </Select>
-              <label className="flex items-center justify-center">
-                <input type="checkbox" className="h-4 w-4 accent-[var(--emerald)]" checked={r.include} onChange={(e) => upd(r.key, { include: e.target.checked })} aria-label={`Include module ${i + 1} in QCA`} />
+              </Select></label>
+              <label className="flex min-h-11 items-center gap-2 sm:justify-center">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--emerald)]" checked={r.include} onChange={(e) => upd(r.key, { include: e.target.checked })} aria-label={`Include module ${i + 1} in QCA`} /><span className="text-xs text-muted sm:hidden">Count in QCA</span>
               </label>
-              <Button variant="ghost" size="icon" aria-label={`Remove module ${i + 1}`} disabled={rows.length <= 1} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
+              <Button className="justify-self-end" variant="ghost" size="icon" aria-label={`Remove module ${i + 1}`} disabled={rows.length <= 1} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </li>

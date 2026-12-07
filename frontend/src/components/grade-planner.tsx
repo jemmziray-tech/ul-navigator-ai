@@ -31,7 +31,7 @@ export function GradePlanner() {
       <Button variant="outline" onClick={reset}><RotateCcw className="h-4 w-4" /> Reset example</Button>
     </div>
     <p className="mb-6 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">{example ? "Example inputs — replace these with your own. " : "Your scenario. "}Calculations run in your browser. Your grades are not sent to the AI or saved.</p>
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0 space-y-6">
         <Card className="p-5 sm:p-6"><h2 className="text-lg font-semibold">1. Your starting point</h2>
           <label className="mt-4 flex items-center gap-3 text-sm"><input type="checkbox" checked={withPrevious} onChange={e => setWithPrevious(e.target.checked)} className="h-4 w-4 accent-emerald" />Include previous results in a cumulative projection</label>

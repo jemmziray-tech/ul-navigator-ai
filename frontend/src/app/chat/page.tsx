@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  AlertTriangle, ArrowUp, Check, Copy, Loader2, MessageSquarePlus, PanelLeftClose, PanelLeftOpen,
+  AlertTriangle, ArrowUp, ArrowUpRight, BookOpen, CalendarDays, Check, Copy, GraduationCap, Loader2, MessageSquarePlus, PanelLeftClose, PanelLeftOpen, ShieldCheck,
   RefreshCw, SlidersHorizontal, Square, ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
 import { Logo, ThemeToggle, DISCLAIMER, UniversityResourceMark } from "@/components/site";
@@ -41,15 +41,16 @@ const STAGES: Record<string, string> = {
 };
 
 const STARTERS = [
-  "What QCA do I need for first class honours?",
-  "When are the end-of-semester exams in 2026/27?",
-  "How do I pay my accommodation fees?",
-  "What should I do after arriving in Ireland as an international student?",
+  { label: "Find your modules", question: "Which modules are listed for LM174 in Year 1 Semester 1?", icon: BookOpen, detail: "Your programme, semester by semester" },
+  { label: "Check an exam", question: "When is the exam for CS4141?", icon: CalendarDays, detail: "Published dates, times and venues" },
+  { label: "Understand your QCA", question: "What QCA do I need for first class honours?", icon: GraduationCap, detail: "Make sense of grades and targets" },
+  { label: "Settle into student life", question: "What should international students check before arriving at UL?", icon: ShieldCheck, detail: "A clearer start at university" },
 ];
 
 const uid = () => Math.random().toString(36).slice(2);
 
 function ChatWorkspace() {
+  const reducedMotion = useReducedMotion();
   const params = useSearchParams();
   const router = useRouter();
   const [clientId, setClientId] = useState("");
@@ -71,6 +72,31 @@ function ChatWorkspace() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const autoSent = useRef(false);
+  const drawerRef = useRef<HTMLElement>(null);
+  const historyToggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileSidebar) return;
+    const drawer = drawerRef.current;
+    const focusable = () => Array.from(drawer?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]') || []);
+    focusable()[0]?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setMobileSidebar(false); }
+      if (event.key !== "Tab") return;
+      const items = focusable(); const first = items[0]; const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); historyToggle.current?.focus(); };
+  }, [mobileSidebar]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => { if (desktop.matches) setMobileSidebar(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   const [years, setYears] = useState<string[]>([]);
   useEffect(() => setClientId(getClientId()), []);
@@ -233,8 +259,8 @@ function ChatWorkspace() {
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
 
   const Sidebar = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center justify-between px-3">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-[72px] shrink-0 items-center justify-between gap-2 px-4">
         <Link href="/" aria-label="Home"><Logo /></Link>
         <Button variant="ghost" size="icon" className="hidden md:inline-flex" aria-label="Collapse sidebar" onClick={() => setSidebar(false)}>
           <PanelLeftClose className="h-4 w-4" />
@@ -244,26 +270,26 @@ function ChatWorkspace() {
         </Button>
       </div>
       <div className="px-3">
-        <Button className="w-full" onClick={newChat}><MessageSquarePlus className="h-4 w-4" /> New conversation</Button>
+        <Button className="h-11 w-full rounded-2xl" onClick={newChat}><MessageSquarePlus className="h-4 w-4" /> New conversation</Button>
       </div>
-      <nav className="mt-4 flex-1 overflow-y-auto px-2 scrollbar-thin" aria-label="Conversation history">
+      <nav className="mt-6 min-h-0 flex-1 overflow-y-auto px-3 scrollbar-thin" aria-label="Conversation history">
         <p className="px-2 pb-2 text-[11px] font-medium uppercase tracking-wider text-muted">History</p>
         {convs.length === 0 ? (
-          <p className="px-2 text-sm text-muted">Your conversations will appear here.</p>
+          <p className="px-2 text-sm text-muted">A little room for your questions. Your conversations will appear here.</p>
         ) : (
           <ul className="space-y-0.5">
             {convs.map((c) => (
               <li key={c.id} className="group relative">
                 <button
                   onClick={() => loadConversation(c.id)}
-                  className={cn("w-full truncate rounded-lg px-2.5 py-2 pr-8 text-left text-sm hover:bg-surface-2", c.id === convId && "bg-surface-2 font-medium")}
+                  className={cn("min-h-11 w-full truncate rounded-xl px-3 py-3 pr-11 text-left text-sm hover:bg-surface-2", c.id === convId && "bg-surface-2 font-medium")}
                   aria-current={c.id === convId ? "page" : undefined}
                 >
                   {c.title}
                 </button>
                 <button
                   onClick={() => removeConv(c.id)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100"
+                  className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-surface hover:text-danger focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                   aria-label={`Delete conversation ${c.title}`}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -273,20 +299,21 @@ function ChatWorkspace() {
           </ul>
         )}
       </nav>
-      <div className="space-y-3 border-t border-border p-3 text-[11px] leading-snug text-muted"><UniversityResourceMark compact /><p>{DISCLAIMER}</p><Link href="/privacy" className="inline-block underline underline-offset-2">Privacy &amp; your conversations</Link></div>
+      <div className="space-y-3 border-t border-border p-4 text-[11px] leading-relaxed text-muted">
+        <Link href="/my-semester" className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground"><span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-emerald" /> My semester</span><ArrowUpRight className="h-4 w-4 text-muted" /></Link><UniversityResourceMark compact /><p>{DISCLAIMER}</p><Link href="/privacy" className="inline-block underline underline-offset-2">Privacy &amp; your conversations</Link></div>
     </div>
   );
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-dvh min-h-0 overflow-hidden bg-background">
       {/* desktop sidebar */}
       <AnimatePresence initial={false}>
         {sidebar && (
           <motion.aside
-            initial={{ width: 0, opacity: 0 }}
+            initial={reducedMotion ? false : { width: 0, opacity: 0 }}
             animate={{ width: 280, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2 }}
             className="hidden shrink-0 overflow-hidden border-r border-border bg-surface md:block"
           >
             <div className="h-full w-[280px]">{Sidebar}</div>
@@ -299,8 +326,10 @@ function ChatWorkspace() {
           <>
             <motion.div className="fixed inset-0 z-40 bg-black/40 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileSidebar(false)} />
             <motion.aside
-              className="fixed inset-y-0 left-0 z-50 w-[85vw] max-w-[300px] border-r border-border bg-surface md:hidden"
-              initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", damping: 30, stiffness: 300 }}
+              ref={drawerRef}
+              role="dialog" aria-modal="true" aria-label="Conversation history and navigation"
+              className="fixed inset-y-0 left-0 z-50 w-[88vw] max-w-[320px] border-r border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl md:hidden"
+              initial={reducedMotion ? false : { x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", damping: 30, stiffness: 300, duration: reducedMotion ? 0 : undefined }}
             >
               {Sidebar}
             </motion.aside>
@@ -308,52 +337,61 @@ function ChatWorkspace() {
         )}
       </AnimatePresence>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-surface/60 px-3 sm:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {!sidebar && (
               <Button variant="ghost" size="icon" className="hidden md:inline-flex" aria-label="Expand sidebar" onClick={() => setSidebar(true)}>
                 <PanelLeftOpen className="h-4 w-4" />
               </Button>
             )}
-            <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open conversation history" onClick={() => setMobileSidebar(true)}>
+            <Button ref={historyToggle} variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Open conversation history" aria-expanded={mobileSidebar} onClick={() => setMobileSidebar(true)}>
               <PanelLeftOpen className="h-4 w-4" />
             </Button>
             <UniversityResourceMark header />
-            <span className="min-w-0 truncate text-sm font-medium">{convs.find((c) => c.id === convId)?.title || "New conversation"}</span>
+            <span className="hidden min-w-0 truncate text-sm font-medium min-[480px]:inline">{convs.find((c) => c.id === convId)?.title || "New conversation"}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
+            <Button asChild variant="ghost" size="icon" className="sm:hidden"><Link href="/my-semester" aria-label="My semester"><CalendarDays className="h-4 w-4" /></Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden lg:inline-flex"><Link href="/my-semester">My semester</Link></Button>
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link href="/exams">Exams</Link></Button>
-            <Button asChild variant="ghost" size="sm"><Link href="/courses">Courses</Link></Button>
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link href="/explorer">Sources</Link></Button>
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link href="/tools">Tools</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link href="/courses">Courses</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden lg:inline-flex"><Link href="/explorer">Sources</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden lg:inline-flex"><Link href="/tools">Tools</Link></Button>
             <ThemeToggle />
           </div>
         </header>
 
         <p className="sr-only" role="status">{busy ? "Writing your answer. Use Stop to pause." : "Ready for your question."}</p>
-        <main id="main" className="flex-1 overflow-y-auto scrollbar-thin" onScroll={e => { const el = e.currentTarget; followBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }}>
-          <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+        <main id="main" className="min-h-0 flex-1 overscroll-contain overflow-y-auto scrollbar-thin" onScroll={e => { const el = e.currentTarget; followBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }}>
+          <div className="mx-auto w-full min-w-0 max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
             {loadErr ? <div className="mb-4"><ErrorBanner message={loadErr} onRetry={refreshConvs} /></div> : null}
             {messages.length === 0 ? (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="pt-[10vh] text-center">
-                <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">How can I help you at UL?</h1>
-                <p className="mx-auto mt-3 max-w-lg text-muted">I answer from official University of Limerick pages and documents, and I'll show you the source for every fact.</p>
-                <div className="mx-auto mt-8 grid max-w-2xl gap-2 sm:grid-cols-2">
-                  {STARTERS.map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-border bg-surface p-3 text-left text-sm transition hover:border-emerald/60 hover:shadow-sm">
-                      {s}
+              <motion.div initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="py-4 sm:py-[5vh]">
+                <div className="mb-6 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
+                  <span className="grid h-9 w-9 place-items-center rounded-full border border-emerald/30 text-emerald" aria-hidden><svg viewBox="0 0 32 32" className="h-6 w-6"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" strokeWidth="0.7" /><path d="M16 5l3.4 11L16 27l-3.4-11L16 5Z" fill="currentColor" /></svg></span>
+                  Your university field guide
+                </div>
+                <h1 className="font-display text-[clamp(2rem,4vw,3.5rem)] font-medium leading-[1.08] tracking-tight">A good question.<br /><span className="italic text-emerald">A clearer next step.</span></h1>
+                <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted sm:text-base">Explore UL’s public pages and documents with an assistant that shows its sources and makes missing information clear.</p>
+                <div className="mt-7 grid gap-3 sm:mt-9 sm:grid-cols-2">
+                  {STARTERS.map(({ label, question, icon: Icon, detail }) => (
+                    <button key={label} onClick={() => send(question)} disabled={busy || !clientId} className="group flex min-h-20 min-w-0 items-start gap-3 rounded-2xl border border-border bg-surface p-4 text-left transition hover:border-emerald/60 hover:bg-emerald-soft/30 disabled:opacity-60 sm:p-5">
+                      <Icon className="mt-0.5 h-5 w-5 shrink-0 text-emerald" aria-hidden />
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{label}</span><span className="mt-1 block text-xs leading-relaxed text-muted">{detail}</span></span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-muted transition group-hover:text-emerald" aria-hidden />
                     </button>
                   ))}
                 </div>
+                <p className="mt-5 flex items-center gap-2 text-[11px] leading-relaxed text-muted"><ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden /> Independent guidance. Official sources. Your next step.</p>
               </motion.div>
             ) : (
               <ol className="space-y-8">
                 {messages.map((m) => (
-                  <motion.li key={m.key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+                  <motion.li key={m.key} initial={reducedMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
                     {m.role === "user" ? (
                       <div className="flex justify-end">
-                        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-forest px-4 py-2.5 text-[0.95rem] text-white">{m.content}</div>
+                        <div className="max-w-[92%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl sm:max-w-[85%] rounded-br-md bg-forest px-4 py-2.5 text-[0.95rem] text-white">{m.content}</div>
                       </div>
                     ) : (
                       <div className="flex gap-3">
@@ -386,7 +424,7 @@ function ChatWorkspace() {
                           {!m.streaming && m.citations && m.citations.length > 0 ? (
                             <section className="mt-4" aria-label="Sources">
                               <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted">Sources</p>
-                              <div className="grid gap-2 sm:grid-cols-2">
+                              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                                 {m.citations.map((c, i) => <CitationCard key={c.id} c={c} index={i} onOpen={setPreview} />)}
                               </div>
                             </section>
@@ -426,7 +464,7 @@ function ChatWorkspace() {
                           {!m.streaming && m.key === lastAssistant?.key && m.followUps && m.followUps.length > 0 ? (
                             <div className="mt-4 flex flex-wrap gap-2" aria-label="Suggested follow-up questions">
                               {m.followUps.map((f) => (
-                                <button key={f} onClick={() => send(f)} disabled={busy} className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs transition hover:border-emerald hover:text-forest disabled:opacity-50 dark:hover:text-emerald">
+                                <button key={f} onClick={() => send(f)} disabled={busy} className="min-h-10 rounded-xl border border-border bg-surface px-3 py-2 text-left text-xs transition hover:border-emerald hover:text-forest disabled:opacity-50 dark:hover:text-emerald">
                                   {f}
                                 </button>
                               ))}
@@ -443,19 +481,19 @@ function ChatWorkspace() {
           </div>
         </main>
 
-        <div className="shrink-0 border-t border-border bg-background/90 px-4 pb-4 pt-3 backdrop-blur sm:px-6">
+        <div className="shrink-0 border-t border-border/60 bg-background/95 px-3 pt-3 backdrop-blur sm:px-6" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
           <div className="mx-auto max-w-3xl">
             <AnimatePresence>
               {showFilters && (
                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                   <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
                     <label className="sr-only" htmlFor="f-cat">Category</label>
-                    <Select id="f-cat" value={category} onChange={(e) => setCategory(e.target.value)} className="h-9">
+                    <Select id="f-cat" value={category} onChange={(e) => setCategory(e.target.value)} className="h-11 max-w-full">
                       <option value="">All categories</option>
                       {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </Select>
                     <label className="sr-only" htmlFor="f-year">Academic year</label>
-                    <Select id="f-year" value={year} onChange={(e) => setYear(e.target.value)} className="h-9">
+                    <Select id="f-year" value={year} onChange={(e) => setYear(e.target.value)} className="h-11 max-w-full">
                       <option value="">Current academic year</option>
                       {years.map((y) => <option key={y} value={y}>{y}</option>)}
                     </Select>
@@ -466,7 +504,7 @@ function ChatWorkspace() {
             </AnimatePresence>
             <form
               onSubmit={(e) => { e.preventDefault(); send(input); }}
-              className="flex items-end gap-2 rounded-2xl border border-border bg-surface p-2 shadow-sm focus-within:border-emerald"
+              className="flex min-w-0 items-end gap-1 rounded-[20px] border border-border bg-surface p-2 shadow-[0_6px_24px_-12px_rgba(0,0,0,0.2)] focus-within:border-emerald sm:gap-2"
             >
               <Tip label="Filters">
                 <Button type="button" variant="ghost" size="icon" aria-label="Search filters" aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)} className={cn((category || year) && "text-emerald")}>
@@ -491,8 +529,8 @@ function ChatWorkspace() {
                     send(input);
                   }
                 }}
-                placeholder="Ask a question about UL…"
-                className="max-h-[180px] min-h-[40px] flex-1 resize-none bg-transparent px-1 py-2 text-[0.95rem] outline-none placeholder:text-muted/70"
+                placeholder="Ask about UL…"
+                className="max-h-[min(180px,24dvh)] min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-base outline-none placeholder:text-muted/70"
               />
               {busy ? (
                 <Button type="button" size="icon" variant="outline" aria-label="Stop generating" onClick={stop}><Square className="h-4 w-4" /></Button>
@@ -500,7 +538,7 @@ function ChatWorkspace() {
                 <Button type="submit" size="icon" aria-label="Send" disabled={!input.trim()}><ArrowUp className="h-4 w-4" /></Button>
               )}
             </form>
-            <p className="mt-2 text-center text-[11px] text-muted">
+            <p className="mx-auto mt-2 max-w-xl text-center text-[10px] leading-relaxed text-muted sm:text-[11px]">
               Answers can be incomplete. Check the cited sources and confirm important decisions with the relevant UL office.
             </p>
           </div>
