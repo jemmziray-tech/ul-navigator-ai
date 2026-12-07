@@ -47,7 +47,7 @@ export function CurriculumExplorer() {
   }, [activeModule]);
 
   return <><SiteHeader /><main id="main" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-    <Badge tone="green"><BookOpen className="h-3 w-3" /> Your programme, semester by semester</Badge>
+    <div className="flex flex-wrap items-center justify-between gap-3"><Badge tone="green"><BookOpen className="h-3 w-3" /> Your programme, semester by semester</Badge><Button asChild variant="outline" size="sm"><Link href="/my-semester">Build my semester plan</Link></Button></div>
     <h1 className="mt-4 font-display text-4xl sm:text-5xl">See what you’ll study.</h1>
     <p className="mt-4 max-w-2xl text-muted">Explore module lists from official UL course-content pages. Keep years, pathways, options and placement semesters in view, then open a module to read its published content.</p>
     <div className="mt-7 grid gap-3 rounded-2xl border border-border bg-surface p-4 md:grid-cols-[1fr_2fr]">

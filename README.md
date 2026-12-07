@@ -18,6 +18,7 @@ Built by **John Elifuraha Mziray**, BSc Artificial Intelligence & Machine Learni
 - Browses programmes by study year and semester, keeping pathways, options and placements separate.
 - Opens module content, including credits, syllabus, prerequisites and learning outcomes when indexed.
 - Includes course search and comparison, a QCA calculator, grade planner, knowledge explorer and coverage dashboard.
+- Brings chosen modules, personal study progress and editable deadlines into [My semester](docs/my-semester.md), with browser saving, backup/restore and calendar export.
 - Falls back to cited source excerpts when generation is unavailable; missing evidence is shown explicitly.
 - Gives maintainers a protected dashboard for source ingestion, indexing and feedback review.
 

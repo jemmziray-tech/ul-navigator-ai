@@ -68,7 +68,7 @@ const NAV = [
   { href: "/explorer", label: "Knowledge" },
   { href: "/tools", label: "Student tools" },
   { href: "/exams", label: "Exams" },
-  { href: "/knowledge-health", label: "Coverage" },
+  { href: "/my-semester", label: "My semester" },
 ];
 
 export function SiteHeader() {
@@ -151,6 +151,7 @@ export function SiteFooter() {
         <div className="space-y-1">
           <p className="font-medium text-foreground">Explore UL Navigator</p>
           <div className="flex flex-wrap gap-4 pt-2">
+            <Link href="/my-semester" className="hover:text-foreground">My semester</Link>
             <Link href="/courses" className="hover:text-foreground">Courses</Link>
             <Link href="/knowledge-health" className="hover:text-foreground">Coverage</Link>
             <Link href="/explorer" className="hover:text-foreground">Sources</Link>
