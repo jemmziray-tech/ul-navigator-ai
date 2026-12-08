@@ -1,0 +1,101 @@
+name: Android preview build
+
+on:
+  push:
+    branches:
+      - main
+      - feat/google-play-ul-navigator
+    paths:
+      - android/**
+      - .github/workflows/android.yml
+  pull_request:
+    paths:
+      - android/**
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: android
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify the Gradle wrapper
+        run: sha256sum --check gradle/wrapper/gradle-wrapper.jar.sha256
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+          dependency-graph: disabled
+          build-scan-publish: false
+
+      - name: Ensure the required Android SDK components exist
+        # GitHub's Android SDK image already holds its SDK licences. Do not pipe
+        # acceptance into sdkmanager; an unexpected licence prompt must fail.
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;35.0.0" < /dev/null
+
+      - name: Lint and build unsigned release plus debug preview
+        run: ./gradlew --no-daemon --stacktrace :app:lintRelease :app:bundleRelease :app:assembleDebug
+
+      - name: Label and verify build outputs
+        run: |
+          python3 scripts/prepare_artifacts.py
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs \
+            build/distribution/ul-navigator-ai-debug.apk \
+            > build/distribution/debug-signing-certificate.txt
+
+      - name: Upload UNSIGNED release bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ul-navigator-ai-UNSIGNED-release-aab
+          path: android/build/distribution/ul-navigator-ai-unsigned.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload development APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ul-navigator-ai-DEBUG-preview-apk
+          path: |
+            android/build/distribution/ul-navigator-ai-debug.apk
+            android/build/distribution/debug-signing-certificate.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build checks and lint reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ul-navigator-ai-android-build-reports
+          path: |
+            android/app/build/reports/lint-results-release.html
+            android/app/build/reports/lint-results-release.xml
+            android/build/distribution/BUILD-INFO.txt
+            android/build/distribution/SHA256SUMS
+          if-no-files-found: warn
+          retention-days: 14
