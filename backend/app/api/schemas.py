@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import re
+from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..config import get_settings
 
@@ -48,9 +49,25 @@ class ChatRequest(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
-    message_id: str = Field(max_length=32)
-    rating: int = Field(ge=-1, le=1)
+    message_id: str = Field(min_length=1, max_length=32)
+    client_id: str = Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")
+    rating: Literal[-1, 1]
     comment: str | None = Field(default=None, max_length=1000)
+
+
+class ContentReportRequest(BaseModel):
+    client_id: str = Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")
+    message_id: str | None = Field(default=None, min_length=1, max_length=32)
+    reason: Literal["unsafe", "misleading", "privacy", "other"]
+    comment: str | None = Field(default=None, max_length=1000)
+    # A completed answer can be reported even when conversation storage is off.
+    answer: str | None = Field(default=None, max_length=32000)
+
+    @model_validator(mode="after")
+    def _answer_or_message(self):
+        if not self.message_id and not (self.answer and self.answer.strip()):
+            raise ValueError("An answer or message_id is required")
+        return self
 
 
 class RenameRequest(BaseModel):

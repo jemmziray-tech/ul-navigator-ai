@@ -6,18 +6,19 @@ import logging
 from typing import AsyncIterator
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from sse_starlette.sse import EventSourceResponse
 from starlette.concurrency import iterate_in_threadpool
 
 from ..config import get_settings
-from ..db import Conversation, Feedback, Message, QueryLog, get_db, session_scope, utcnow
+from ..db import (ContentReport, Conversation, Feedback, Message, QueryLog, get_db,
+                  session_scope, utcnow)
 from ..rag.pipeline import PipelineResult, run, run_stream
 from ..rag.classifier import analyse
 from ..rag.clarification import clarify
 from ..security import limiter
-from .schemas import ChatRequest, FeedbackRequest, RenameRequest
+from .schemas import ChatRequest, ContentReportRequest, FeedbackRequest, RenameRequest
 
 router = APIRouter(prefix="/api", tags=["chat"])
 log = logging.getLogger(__name__)
@@ -203,16 +204,43 @@ def rename_conversation(conv_id: str, body: RenameRequest,
 @router.delete("/conversations/{conv_id}")
 def delete_conversation(conv_id: str, client_id: str = Query(min_length=8, max_length=64),
                         db: Session = Depends(get_db)):
-    db.delete(_owned(db, conv_id, client_id))
+    conv = _owned(db, conv_id, client_id)
+    db.execute(delete(Feedback).where(Feedback.message_id.in_(
+        select(Message.id).where(Message.conversation_id == conv_id))))
+    db.delete(conv)
+    db.commit()
     return {"ok": True}
+
+
+def _owned_answer(db: Session, message_id: str, client_id: str) -> Message:
+    message = db.get(Message, message_id)
+    if message is None or message.role != "assistant":
+        raise HTTPException(404, "Answer not found")
+    _owned(db, message.conversation_id, client_id)
+    return message
 
 
 @router.post("/feedback")
 @limiter.limit("30/minute")
 def feedback(request: Request, body: FeedbackRequest, db: Session = Depends(get_db)):
-    if body.rating == 0:
-        raise HTTPException(422, "rating must be +1 or -1")
-    if db.get(Message, body.message_id) is None:
-        raise HTTPException(404, "Message not found")
+    _owned_answer(db, body.message_id, body.client_id)
     db.add(Feedback(message_id=body.message_id, rating=body.rating, comment=body.comment))
+    # Acknowledge only after storage succeeds, not during dependency teardown.
+    db.commit()
     return {"ok": True}
+
+
+@router.post("/reports")
+@limiter.limit("10/minute")
+def report_answer(request: Request, body: ContentReportRequest, db: Session = Depends(get_db)):
+    if body.message_id:
+        message = _owned_answer(db, body.message_id, body.client_id)
+        answer = message.content
+    else:
+        # This is explicitly user-submitted text, not a claim that the server verified it.
+        answer = body.answer.strip()
+    report = ContentReport(message_id=body.message_id, reason=body.reason,
+                           answer=answer[:32000], comment=(body.comment or "").strip() or None)
+    db.add(report)
+    db.commit()
+    return {"ok": True, "report_id": report.id}

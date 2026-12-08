@@ -1,0 +1,94 @@
+# UL Navigator AI — Google Play preparation
+
+Prepared 8 December 2026. This is a reviewable listing and release-preparation record, not evidence that the app has been published or that the hosted service already runs these changes.
+
+## Listing fields
+
+| Field | Prepared value |
+|---|---|
+| App name | UL Navigator AI |
+| Android package | `com.jemmziray.ulnavigatorai` |
+| Default listing language | English (United Kingdom), `en-GB` |
+| Type / price | App / Free |
+| Suggested category | Education |
+| Developer | John Mziray |
+| Public support / privacy contact | `jem.mziray@gmail.com` |
+| Website | <https://ul-navigator-ai.vercel.app/> |
+| Privacy policy | <https://ul-navigator-ai.vercel.app/privacy> |
+
+The contact address was verified in Play Console's **Details shown as part of your Play developer profile → Developer email address**. It is an existing public developer contact, not an address inferred solely from account sign-in.
+
+### Short description
+
+77 characters, within the 80-character field limit:
+
+> Explore UL courses, plan your semester and ask AI with official source links.
+
+### Full description
+
+UL Navigator AI is an independent companion for exploring study and student life at the University of Limerick.
+
+ASK QUESTIONS WITH SOURCES
+
+Ask about programmes, modules and student services. Answers link to relevant public UL sources so you can check the details. When reliable information is missing, the app makes that gap clear.
+
+EXPLORE COURSES AND MODULES
+
+Find and compare courses, browse published module lists by year and semester, and open available module descriptions. Follow links to the original university information.
+
+PLAN YOUR SEMESTER
+
+Choose modules, track your study progress and add your own deadlines. Keep a plan in your browser, export a backup or save open deadlines as a calendar file. Calendar exports are snapshots; they do not automatically sync or create reminders.
+
+UNDERSTAND YOUR GRADES
+
+Use the QCA calculator and Grade Target Planner to explore outcomes from the credits and grades you enter. These are indicative calculations; programme rules can affect official results.
+
+CHECK PUBLISHED EXAM INFORMATION
+
+Look up public module exam information with links to the source timetable. The app does not access your student account, personal timetable, seat allocation or accommodations.
+
+USE IT YOUR WAY
+
+No account is required. Save course shortlists on your device, use light or dark mode, delete conversations from live chat history and report inappropriate answers inside the app. An internet connection is needed for AI answers and live information. Browser-saved plans and shortlists do not automatically sync across devices.
+
+AN INDEPENDENT SERVICE
+
+UL Navigator AI is not an official University of Limerick service and is not endorsed by the university. Source coverage is incomplete, information can change and AI answers can be wrong. Confirm important academic, registration, fee or immigration decisions with the relevant UL office.
+
+## What this source change prepares
+
+The established product features are documented in the [main README](../../README.md), [My semester](../my-semester.md), [course finder](../course-finder.md), [grade planner](../grade-planner-and-guidance.md) and [exam grounding](../exam-grounding.md).
+
+The release-readiness changes add a clear **Report answer** action, acknowledgement only after successful storage, retryable failures, and reporting when an answer has no saved conversation ID. For an existing answer, the backend checks the browser's ownership identifier and records the server's answer text. Reports appear with their reason, optional note and expandable answer in the protected administration feedback view.
+
+`content_reports` is a new table created through the normal application startup; existing tables do not need a column migration. Reports keep an answer copy for safety review even after the original conversation is deleted. The retention job removes reports once they reach the configured retention period. It also removes old ordinary feedback and orphan feedback whose message no longer exists. Deleting a conversation removes its ordinary ratings. The privacy policy explains these distinctions.
+
+The privacy policy also distinguishes the browser-only **Grade Target Planner** from the **QCA calculator on Tools**, which sends entered module codes, credits, grades and inclusion choices to the server for calculation. The calculator does not persist these inputs in the application database or pass them to Gemini. Chat questions, answers, identifiers, quality logs and submitted reports are different data flows; **do not declare that this app collects no data**.
+
+## Concrete release work still to verify
+
+| Item | Required evidence before claiming it is complete |
+|---|---|
+| Hosted frontend and API | Deploy the reviewed frontend and backend together, then verify the live reporting endpoint, protected review view, deletion, privacy page and source-backed answers. A local build or repository commit does not update the live service. |
+| Retention configuration | Confirm the deployed `RETENTION_DAYS` value and cleanup operation. The source default is 90 days; it is not proof of the deployed value. No fixed duration has been invented in the public policy. |
+| Developer review | The developer must actually monitor content reports and use relevant reports to improve filtering/moderation. A stored report does not automatically remove an answer or imply a response deadline. |
+| Signing | Retain the real upload keystore and recovery material securely outside source control. Record the actual Play app-signing SHA-256 fingerprint; it may differ from the upload certificate. |
+| Domain verification | Configure the genuine certificate fingerprint(s) for `com.jemmziray.ulnavigatorai` at the production origin's `/.well-known/assetlinks.json`. An empty statement list or a placeholder cannot establish trust. Confirm public HTTPS 200 JSON with no redirect. |
+| Android bundle | Inspect the generated AAB, application ID, version, permissions, target SDK and signing evidence. A successful Next.js build only verifies the web build. |
+| Android experience | Install the actual Play internal-test build and check verified full-screen launch, first launch/network failure, keyboard and back navigation, external source links, streamed replies, reporting, chat deletion, semester backup/restore and calendar/CSV downloads. Desktop viewport tests alone do not establish this. |
+| Store assets | Use the independent compass identity and real Android screenshots. Do not use the university logo as the app's launcher identity or imply endorsement. |
+| Console declarations | The app-policy and export declarations shown during draft creation require the developer's decision. This preparation does not record their acceptance or submit a release. Complete the app-content answers from the deployed implementation, including its AI and data handling. |
+
+At preparation time, the new policy/reporting code is source work, not a claim about the deployed service. A draft listing can be prepared before the Android bundle exists; it is not a published application.
+
+## Verification notes
+
+Backend tests in `tests/test_feedback.py` cover accepted reports, rejected cross-browser and non-assistant references, validation, storage failures, protected review, deletion and retention. The frontend spec in `frontend/e2e/chat-feedback.spec.ts` covers acknowledgement timing, retry after failure and reporting without a stored message ID. That browser spec has been prepared but **has not been executed in this session**. Record actual test/build outcomes in the pull request rather than treating test source as a passing result.
+
+## Primary references
+
+- [Google Play: AI-generated content](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en-GB) — in-app reporting to the developer and use of reports for moderation.
+- [Google Play: User Data](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) — accessible privacy policy, contact/inquiries, accurate data handling and retention/deletion policy.
+- [Chrome: Trusted Web Activities](https://developer.chrome.com/docs/android/trusted-web-activity/) — browser-hosted app model.
+- [Bubblewrap CLI](https://github.com/GoogleChromeLabs/bubblewrap/tree/main/packages/cli) — reproducible Android project and bundle generation.
