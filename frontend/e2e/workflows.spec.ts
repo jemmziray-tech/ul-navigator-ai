@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { confirmAdultForWorkflow } from "./adult-confirmation";
+
+test.beforeEach(async ({ page }) => confirmAdultForWorkflow(page));
 
 const DISCLAIMER = "UL Navigator AI is an independent student-led project and is not an official University of Limerick service.";
 

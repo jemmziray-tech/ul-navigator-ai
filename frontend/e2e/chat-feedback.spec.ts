@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { confirmAdultForWorkflow } from "./adult-confirmation";
 
 const clientId = "playwright-feedback-client";
 const conversationId = "c".repeat(32);
@@ -6,6 +7,7 @@ const messageId = "a".repeat(32);
 const answer = "An example answer used to test reporting.";
 
 async function setup(page: Page, submit: (route: Route, path: string) => Promise<void>, saved = true) {
+  await confirmAdultForWorkflow(page);
   await page.addInitScript(id => localStorage.setItem("uln_client_id", id), clientId);
   await page.route("**/backend/api/**", async route => {
     const path = new URL(route.request().url()).pathname;

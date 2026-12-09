@@ -1,12 +1,12 @@
 # UL Navigator AI — Google Play preparation
 
-Prepared 8 December 2026. This is a reviewable listing and release-preparation record, not evidence that the app has been published or that the hosted service already runs these changes.
+Prepared 8 December 2026; updated 9 December 2026. This is a reviewable listing and release-preparation record, not evidence that the app has been published or that the hosted service already runs these changes.
 
 ## Verified Console progress — 9 December 2026
 
-The developer explicitly approved the app-policy and US export declarations, and **UL Navigator AI** has been created as a free app in Play Console. The signed version **1 (1.0.0)** was accepted and saved as an **internal-testing draft**; it has not been rolled out to testers or published publicly. Play validation reported two warnings: no testers selected and no deobfuscation file. The Android build does not enable code minification.
+The developer explicitly approved the app-policy and US export declarations, and **UL Navigator AI** has been created as a free app in Play Console. The signed version **1 (1.0.0)** was accepted and saved as an **internal-testing draft**; it has not been rolled out to testers or published publicly. Initial Play validation reported two warnings: no testers selected and no deobfuscation file. The Android build does not enable code minification. Since that initial check, the **UL Navigator AI — Owner testing** email list was created with the existing public developer email as its sole member, selected and saved for the internal track. The old Study Sprint list is unchecked. Internal setup shows two of three steps complete (testers and draft release); there is no active tester join link. Release validation has not been rerun to establish the remaining warning state.
 
-The Education category, existing public support email and HTTPS website were saved. The sign-in, ads, government-affiliation and financial-feature declarations were saved. Short and full descriptions were saved as a store-listing draft; the listing still needs its visual assets and final review.
+The Education category, existing public support email and HTTPS website were saved. The sign-in, ads, government-affiliation and financial-feature declarations were saved. The developer selected **18 and over** for the first release, and the optional restriction on users Google identifies as minors was enabled; these saved choices are pending review. Short and full descriptions and the independent compass app icon were saved as a store-listing draft. The full description explicitly introduces the service as intended for adults aged 18 and over. Remaining visual assets and final review are still required.
 
 The upload key was generated and its encrypted backup and separate password recovery were saved privately outside this repository. All 405 original bundle payload files were verified unchanged after signing, and the signed bundle passed JDK signature verification against the upload certificate. The actual public Play app-signing fingerprints are recorded in [play-signing-certificates.json](./play-signing-certificates.json). All three app-signing fingerprints were set in the production `ANDROID_APP_CERT_SHA256` configuration on Vercel; that configuration is **not live until a new deployment uses the asset-links route**.
 
@@ -36,7 +36,7 @@ The contact address was verified in Play Console's **Details shown as part of yo
 
 ### Full description
 
-UL Navigator AI is an independent companion for exploring study and student life at the University of Limerick.
+UL Navigator AI is an independent companion for adults aged 18 and over exploring study and student life at the University of Limerick.
 
 ASK QUESTIONS WITH SOURCES
 
@@ -60,7 +60,7 @@ Look up public module exam information with links to the source timetable. The a
 
 USE IT YOUR WAY
 
-No account is required. Save course shortlists on your device, use light or dark mode, delete conversations from live chat history and report inappropriate answers inside the app. An internet connection is needed for AI answers and live information. Browser-saved plans and shortlists do not automatically sync across devices.
+No account is required. Confirm that you are 18 or over before accessing the app; no birth date or identity document is requested. This is self-confirmation, not age verification. Save course shortlists on your device, use light or dark mode, delete conversations from live chat history and report inappropriate answers inside the app. An internet connection is needed for AI answers and live information. Browser-saved plans and shortlists do not automatically sync across devices.
 
 AN INDEPENDENT SERVICE
 
@@ -69,6 +69,10 @@ UL Navigator AI is not an official University of Limerick service and is not end
 ## What this source change prepares
 
 The established product features are documented in the [main README](../../README.md), [My semester](../my-semester.md), [course finder](../course-finder.md), [grade planner](../grade-planner-and-guidance.md) and [exam grounding](../exam-grounding.md).
+
+The first-release audience change adds a shared client boundary: app pages, including direct `/chat?q=…` and saved-history links, wait for a local affirmative 18+ choice before their client UI mounts. About and Privacy remain publicly accessible. Selecting under 18 keeps the app blocked, and Privacy offers a reset that only removes the age-choice flag. The flag contains the choice under a versioned key, with no birth date, identity document or timestamp. It is not sent to the backend or Gemini. If browser storage is blocked, the user can explicitly continue for the current page visit after confirming; a reload can require confirmation again.
+
+The chat request helper also checks the local choice immediately before fetching either streaming or synchronous chat. This is a client safeguard, not server-side age verification: the existing public backend contract is unchanged, and a person can bypass a browser-only choice. Server Components may still execute server-side; this boundary specifically prevents the existing client chat/history effects from running before confirmation. These source changes, the store audience declaration and the optional Play restriction do not by themselves establish that the actual audience satisfies Gemini's terms. The updated frontend has not been deployed.
 
 The release-readiness changes add a clear **Report answer** action, acknowledgement only after successful storage, retryable failures, and reporting when an answer has no saved conversation ID. For an existing answer, the backend checks the browser's ownership identifier and records the server's answer text. Reports appear with their reason, optional note and expandable answer in the protected administration **Reported answers** view, with pagination independent of ordinary ratings.
 
@@ -85,21 +89,23 @@ Knowledge Explorer and online tool searches also send search/filter values to th
 | Hosted frontend and API | Deploy the reviewed frontend and backend together, then verify the live reporting endpoint, protected review view, deletion, privacy page and source-backed answers. A local build or repository commit does not update the live service. |
 | Retention configuration | Confirm the deployed `RETENTION_DAYS` value and cleanup operation. The source default is 90 days; it is not proof of the deployed value. No fixed duration has been invented in the public policy. |
 | Operational logging and Data safety | Verify production access-log contents and retention, any enabled `SENTRY_DSN` or other error reporting, and provider processing settings. Account for search terms, browser identifiers and diagnostics as applicable. A calculation that does not write to the application database is not proof that its inputs are processed only in memory throughout the deployed service. |
-| Gemini audience | The Gemini API terms prohibit use in clients directed towards or likely to be accessed by individuals under 18. Confirm that the actual audience and implementation satisfy this condition before launch. The final Play audience declaration and production safeguards remain unverified; this document does not select an audience or establish an age restriction. |
+| Gemini audience | The developer selected 18+ for the first release; the Console target audience and optional Google-identified-minor restriction are saved, pending review. The source now requires local adult self-confirmation before client app access and AI requests, with no DOB collection. Deploy and test this behavior, then assess whether the actual audience satisfies Gemini's restriction on clients directed towards or likely to be accessed by under-18s. A self-confirmation and store restriction do not verify age or independently prove compliance. |
 | Gemini billing for EEA, UK and Switzerland | The Gemini API terms require Paid Services when making API clients available to users in these regions. For Gemini API, verify that the production API key belongs to a Cloud project associated with an active billing account. The presence of an API key alone is insufficient evidence; the deployed billing configuration remains unverified. |
 | Developer review | The developer must actually monitor content reports and use relevant reports to improve filtering/moderation. A stored report does not automatically remove an answer or imply a response deadline. |
 | Signing | Retain the real upload keystore and recovery material securely outside source control. Record the actual Play app-signing SHA-256 fingerprint; it may differ from the upload certificate. |
 | Domain verification | Configure the genuine certificate fingerprint(s) for `com.jemmziray.ulnavigatorai` at the production origin's `/.well-known/assetlinks.json`. An empty statement list or a placeholder cannot establish trust. Confirm public HTTPS 200 JSON with no redirect. |
 | Android bundle | Inspect the generated AAB, application ID, version, permissions, target SDK and signing evidence. A successful Next.js build only verifies the web build. |
-| Android experience | Install the actual Play internal-test build and check verified full-screen launch, first launch/network failure, keyboard and back navigation, external source links, streamed replies, reporting, chat deletion, semester backup/restore and calendar/CSV downloads. Desktop viewport tests alone do not establish this. |
+| Android experience | Install the actual Play internal-test build and check verified full-screen launch, initial 18+ confirmation, under-18 blocking, Privacy/About access and age reset, first launch/network failure, keyboard and back navigation, external source links, streamed replies, reporting, chat deletion, semester backup/restore and calendar/CSV downloads. Desktop viewport tests alone do not establish this. |
 | Store assets | Use the independent compass identity and real Android screenshots. Do not use the university logo as the app's launcher identity or imply endorsement. |
-| Console declarations | The app-policy and export declarations shown during draft creation require the developer's decision. This preparation does not record their acceptance or submit a release. Complete the app-content answers from the deployed implementation, including its AI and data handling. |
+| Console declarations | The developer approved the creation declarations, and the saved declarations and audience choices above are recorded as Console progress. No release has been rolled out. Complete remaining app-content answers from the deployed implementation, including its AI and data handling. |
 
 At preparation time, the new policy/reporting code is source work, not a claim about the deployed service. A draft listing can be prepared before the Android bundle exists; it is not a published application.
 
 ## Verification notes
 
 Backend tests in `tests/test_feedback.py` cover accepted reports, rejected cross-browser and non-assistant references, validation, storage failures, protected review, deletion and retention. The frontend spec in `frontend/e2e/chat-feedback.spec.ts` covers acknowledgement timing, retry after failure and reporting without a stored message ID. That browser spec has been prepared but **has not been executed in this session**. Record actual test/build outcomes in the pull request rather than treating test source as a passing result.
+
+`frontend/tests/adult-access.test.mjs` exercises exact choice parsing, absent or denied storage, persistence, under-18 blocking, reset preserving unrelated local data, cross-tab refresh and the actual guarded fetch helper. Seven tests passed locally, including zero outgoing AI requests before confirmation and after reset, and an unchanged chat payload after confirmation. The frontend TypeScript check also passed. `frontend/e2e/adult-access.spec.ts` covers direct question/history links, keyboard confirmation, reload, public information pages and storage failure; it is prepared but **has not been executed in this session**. Existing workflow specs explicitly seed adult confirmation so they continue testing their original workflows.
 
 ## Primary references
 

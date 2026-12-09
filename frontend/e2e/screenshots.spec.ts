@@ -1,4 +1,7 @@
 import { test } from "@playwright/test";
+import { confirmAdultForWorkflow } from "./adult-confirmation";
+
+test.beforeEach(async ({ page }) => confirmAdultForWorkflow(page));
 
 /**
  * Captures README screenshots from the running app (run after ingesting the real UL data):

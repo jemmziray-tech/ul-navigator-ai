@@ -1,3 +1,5 @@
+import { fetchAdultChat } from "./adult-access";
+
 // In production the site calls its own origin (/backend/...), which Next.js rewrites to the
 // FastAPI service set in BACKEND_URL - so the backend can move without rebuilding the client.
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "/backend").replace(/\/$/, "");
@@ -73,7 +75,8 @@ export async function api<T>(path: string, init: RequestInit & { token?: string 
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   if (init.token) headers.set("Authorization", `Bearer ${init.token}`);
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
+  const request = /^\/api\/chat(?:\/|[?#]|$)/.test(path) ? fetchAdultChat : fetch;
+  const res = await request(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
   return parse<T>(res);
 }
 
@@ -99,7 +102,7 @@ export async function streamChat(
   h: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
-  const res = await fetch(`${API_URL}/api/chat`, {
+  const res = await fetchAdultChat(`${API_URL}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
     body: JSON.stringify(body),
