@@ -1,0 +1,11 @@
+{
+  "package_name": "com.jemmziray.ulnavigatorai",
+  "source": "Google Play Console, App signing page; copied 2026-12-09",
+  "app_signing_sha256": {
+    "hybrid_classical": "D1:B1:FC:2C:7C:BB:31:D4:67:48:DE:3F:2A:DC:CB:90:EB:7F:3C:74:79:D4:A7:B6:2E:FD:6A:B4:A4:D4:11:4F",
+    "post_quantum": "13:94:3E:91:27:93:05:2A:96:0B:13:C8:7B:FB:86:79:82:CB:76:01:05:8B:8B:97:13:AD:50:9F:90:97:F7:D5",
+    "older_devices_classical": "D3:20:4C:03:A0:AC:79:B1:33:9E:7B:6C:DE:93:0A:CD:AD:0F:B2:F7:2C:BE:95:CA:52:14:57:BC:6F:5F:DC:C1"
+  },
+  "upload_key_sha256": "6C:3C:4E:CF:26:B8:09:CD:3B:32:D3:05:3C:B4:73:9B:F1:D1:A3:CF:EB:E7:92:70:BC:9D:DA:52:E3:FA:17:53",
+  "note": "These are public certificate fingerprints, not private keys. Use all app_signing_sha256 values for Digital Asset Links; never substitute upload_key_sha256. Private upload key and recovery credentials are retained separately outside this repository."
+}

@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { confirmAdultForWorkflow } from "./adult-confirmation";
+
+test.beforeEach(async ({ page }) => confirmAdultForWorkflow(page));
 
 test("mobile navigation and chat drawer", async ({ page }) => {
   await page.goto("/");

@@ -22,6 +22,14 @@ type Overview = {
 };
 type Job = { id: string; kind: string; status: string; started_at: string; finished_at: string | null; stats: Record<string, number>; failure_count: number };
 type AdminDoc = { id: string; title: string; url: string; category: string; status: string; academic_year: string | null; content_type: string; chunk_count: number; collected_at: string; error: string | null; duplicate_of: string | null; is_manual: boolean; content_hash: string };
+type ContentReport = { id: string; message_id: string | null; reason: string; answer: string; comment: string | null; created_at: string };
+type ReportCursor = { created_at: string; id: string };
+type ReportPage = { items: ContentReport[]; next_cursor: ReportCursor | null };
+
+const REPORT_REASONS: Record<string, string> = {
+  unsafe: "Unsafe or inappropriate", misleading: "Incorrect or misleading",
+  privacy: "Privacy concern", other: "Other",
+};
 
 const SECTIONS = [
   { id: "overview", label: "Overview", icon: Gauge },
@@ -29,7 +37,7 @@ const SECTIONS = [
   { id: "jobs", label: "Ingestion jobs", icon: Activity },
   { id: "upload", label: "Upload", icon: FileUp },
   { id: "maintenance", label: "Maintenance", icon: Wrench },
-  { id: "questions", label: "Unanswered & feedback", icon: MessageCircleQuestion },
+  { id: "questions", label: "Questions & reports", icon: MessageCircleQuestion },
   { id: "logs", label: "Logs", icon: ScrollText },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -87,6 +95,10 @@ export default function AdminPage() {
   const [docQ, setDocQ] = useState("");
   const [unanswered, setUnanswered] = useState<{ question: string; category: string; created_at: string; flags: string[] }[] | null>(null);
   const [feedback, setFeedback] = useState<{ rating: number; comment: string | null; created_at: string; answer_excerpt: string; category: string }[] | null>(null);
+  const [reports, setReports] = useState<ContentReport[] | null>(null);
+  const [reportCursor, setReportCursor] = useState<ReportCursor | null>(null);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState("");
   const [dups, setDups] = useState<{ id: string; url: string; title: string; duplicate_of: string }[] | null>(null);
   const [logs, setLogs] = useState<string[] | null>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
@@ -103,6 +115,23 @@ export default function AdminPage() {
     }
   }, [token]);
 
+  const loadReports = useCallback(async (cursor: ReportCursor | null = null) => {
+    if (!token) return;
+    setReportsLoading(true); setReportsError("");
+    try {
+      const params = new URLSearchParams();
+      if (cursor) {
+        params.set("before_created_at", cursor.created_at);
+        params.set("before_id", cursor.id);
+      }
+      const page = await call<ReportPage>(`/api/admin/reports?${params}`);
+      setReports(previous => cursor ? [...(previous || []), ...page.items] : page.items);
+      setReportCursor(page.next_cursor);
+    } catch (e) {
+      setReportsError(`Couldn’t load reported answers. ${(e as Error).message}`);
+    } finally { setReportsLoading(false); }
+  }, [call, token]);
+
   const loadSection = useCallback(async (s: SectionId) => {
     if (!token) return;
     try {
@@ -115,6 +144,7 @@ export default function AdminPage() {
         setDocs(await call(`/api/admin/documents?${sp}`));
       }
       if (s === "questions") {
+        await loadReports();
         setUnanswered(await call("/api/admin/unanswered"));
         setFeedback(await call("/api/admin/feedback"));
       }
@@ -123,7 +153,7 @@ export default function AdminPage() {
     } catch (e) {
       setMsg({ tone: "err", text: (e as Error).message });
     }
-  }, [token, call, docStatus, docQ]);
+  }, [token, call, docStatus, docQ, loadReports]);
 
   useEffect(() => { loadSection(section); }, [section, loadSection]);
 
@@ -338,6 +368,26 @@ export default function AdminPage() {
 
             {section === "questions" && (
               <div className="grid gap-4 xl:grid-cols-2">
+                <Card className="p-5 xl:col-span-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="font-semibold">Reported answers</h2>
+                    <Button size="sm" variant="outline" disabled={reportsLoading} onClick={() => { void loadReports(); }}><RefreshCw className="h-4 w-4" /> Refresh reports</Button>
+                  </div>
+                  <p className="mt-1 text-xs text-muted">Reports submitted for developer review, newest first. Load older reports below.</p>
+                  {reportsError && <div className="mt-3"><ErrorBanner message={reportsError} onRetry={() => { void loadReports(); }} /></div>}
+                  {!reports && reportsLoading ? <Skeleton className="mt-3 h-32" /> : reports?.length === 0 ? <p className="mt-3 text-sm text-muted">No reported answers yet.</p> : reports && (
+                    <ul className="mt-3 divide-y divide-border text-sm">{reports.map(report => (
+                      <li key={report.id} className="min-w-0 py-4">
+                        <p className="font-medium">{REPORT_REASONS[report.reason] || report.reason}</p>
+                        <p className="mt-1 text-xs text-muted">{fmtDate(report.created_at)} · {report.message_id ? "Reported from a saved conversation" : "Answer text submitted from the browser"}</p>
+                        {report.comment && <p className="mt-2 whitespace-pre-wrap break-words">{report.comment}</p>}
+                        <details className="mt-2"><summary className="cursor-pointer text-emerald">Read reported answer</summary><p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words">{report.answer}</p></details>
+                        <p className="mt-2 break-all text-xs text-muted">Reference: {report.id}</p>
+                      </li>
+                    ))}</ul>
+                  )}
+                  {reportCursor && <Button className="mt-3" variant="outline" disabled={reportsLoading} onClick={() => { void loadReports(reportCursor); }}>{reportsLoading && <Loader2 className="h-4 w-4 animate-spin" />}{reportsLoading ? "Loading reports…" : "Load older reports"}</Button>}
+                </Card>
                 <Card className="p-5">
                   <h2 className="font-semibold">Unanswered questions</h2>
                   <p className="text-xs text-muted">Questions where no reliable source was retrieved — candidates for new sources.</p>
@@ -350,7 +400,7 @@ export default function AdminPage() {
                   {!feedback ? <Skeleton className="mt-3 h-32" /> : feedback.length === 0 ? <p className="mt-3 text-sm text-muted">No feedback yet.</p> : (
                     <ul className="mt-3 divide-y divide-border text-sm">{feedback.map((f, i) => (
                       <li key={i} className="flex gap-2 py-2">{f.rating > 0 ? <ThumbsUp className="mt-0.5 h-4 w-4 shrink-0 text-emerald" /> : <ThumbsDown className="mt-0.5 h-4 w-4 shrink-0 text-danger" />}
-                        <div><p className="line-clamp-2">{f.answer_excerpt}</p><p className="text-xs text-muted">{f.category ? label(f.category) + " · " : ""}{fmtDate(f.created_at)}</p></div></li>
+                        <div className="min-w-0 flex-1">{f.comment && <p className="mb-2 whitespace-pre-wrap break-words font-medium">{f.comment}</p>}<p className="line-clamp-2">{f.answer_excerpt}</p><p className="mt-1 text-xs text-muted">{f.category ? label(f.category) + " · " : ""}{fmtDate(f.created_at)}</p></div></li>
                     ))}</ul>
                   )}
                 </Card>

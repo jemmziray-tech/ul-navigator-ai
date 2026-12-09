@@ -87,7 +87,8 @@ def test_chat_sync_and_conversation_flow(client):
                                         "regenerate": True})
     full = client.get(f"/api/conversations/{conv}", params={"client_id": CID}).json()
     assert len(full["messages"]) == 4
-    fb = client.post("/api/feedback", json={"message_id": body["message_id"], "rating": 1})
+    fb = client.post("/api/feedback", json={"message_id": body["message_id"],
+                                           "client_id": CID, "rating": 1})
     assert fb.status_code == 200
     assert client.patch(f"/api/conversations/{conv}", params={"client_id": CID},
                         json={"title": "Exams"}).status_code == 200

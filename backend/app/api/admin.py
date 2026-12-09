@@ -6,14 +6,14 @@ import threading
 from collections import deque
 from datetime import datetime, timedelta, timezone
 
-from fastapi import (APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request,
+from fastapi import (APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request,
                      UploadFile)
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..db import (Chunk, Conversation, Document, Feedback, IngestionJob, Message, QueryLog,
-                  get_db)
+from ..db import (Chunk, ContentReport, Conversation, Document, Feedback, IngestionJob,
+                  Message, QueryLog, get_db)
 from ..security import (authenticate, create_token, limiter, require_admin, safe_filename,
                         validate_upload)
 from .schemas import CrawlRequest, LoginRequest
@@ -148,6 +148,31 @@ def feedback_list(_: str = Depends(require_admin), db: Session = Depends(get_db)
     return [{"rating": f.rating, "comment": f.comment, "created_at": f.created_at,
              "answer_excerpt": m.content[:300], "category": (m.meta or {}).get("category")}
             for f, m in rows]
+
+
+@router.get("/reports")
+def content_reports(before_created_at: datetime | None = None,
+                    before_id: str | None = Query(default=None, min_length=32, max_length=32),
+                    limit: int = Query(default=25, ge=1, le=100),
+                    _: str = Depends(require_admin), db: Session = Depends(get_db)):
+    if (before_created_at is None) != (before_id is None):
+        raise HTTPException(400, "Both report cursor fields are required")
+    stmt = select(ContentReport)
+    if before_created_at is not None and before_id is not None:
+        stmt = stmt.where(or_(
+            ContentReport.created_at < before_created_at,
+            and_(ContentReport.created_at == before_created_at, ContentReport.id < before_id),
+        ))
+    # Reports have their own feed: ordinary ratings cannot push them out of view.
+    # A stable cursor also avoids skips when newer reports arrive between pages.
+    rows = db.scalars(stmt.order_by(ContentReport.created_at.desc(), ContentReport.id.desc())
+                      .limit(limit + 1)).all()
+    page = rows[:limit]
+    next_cursor = ({"created_at": page[-1].created_at, "id": page[-1].id}
+                   if len(rows) > limit else None)
+    return {"items": [{"id": r.id, "message_id": r.message_id, "reason": r.reason,
+                       "answer": r.answer, "comment": r.comment, "created_at": r.created_at}
+                      for r in page], "next_cursor": next_cursor}
 
 
 @router.get("/logs")

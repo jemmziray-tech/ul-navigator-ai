@@ -6,12 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle, ArrowUp, ArrowUpRight, BookOpen, CalendarDays, Check, Copy, GraduationCap, Loader2, MessageSquarePlus, PanelLeftClose, PanelLeftOpen, ShieldCheck,
-  RefreshCw, SlidersHorizontal, Square, ThumbsDown, ThumbsUp, Trash2, X,
+  RefreshCw, SlidersHorizontal, Square, Trash2, X,
 } from "lucide-react";
 import { Logo, ThemeToggle, DISCLAIMER, UniversityResourceMark } from "@/components/site";
 import { Badge, Button, ErrorBanner, Select, Tip } from "@/components/ui";
 import { Markdown } from "@/components/chat/markdown";
 import { CitationCard, SourcePreview } from "@/components/chat/citations";
+import { AnswerFeedback } from "@/components/chat/answer-feedback";
 import { api, CATEGORY_LABELS, getClientId, streamChat, type ChatResult, type Citation } from "@/lib/api";
 import { ProgressiveReply } from "@/lib/progressive-reply";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,6 @@ type Msg = {
   streaming?: boolean;
   stage?: string;
   error?: string;
-  rating?: 1 | -1;
 };
 type ConvSummary = { id: string; title: string; updated_at: string };
 
@@ -232,12 +232,6 @@ function ChatWorkspace() {
   }, [clientId, params, send, loadConversation]);
 
   const stop = () => abortRef.current?.abort();
-
-  const rate = async (m: Msg, rating: 1 | -1) => {
-    if (!m.id || m.rating) return;
-    setMessages((prev) => prev.map((x) => (x.key === m.key ? { ...x, rating } : x)));
-    try { await api("/api/feedback", { method: "POST", body: JSON.stringify({ message_id: m.id, rating }) }); } catch { /* non-critical */ }
-  };
 
   const copy = async (m: Msg) => {
     const plain = m.content.replace(/\[S\d+\]/g, "");
@@ -444,20 +438,7 @@ function ChatWorkspace() {
                                   </Button>
                                 </Tip>
                               ) : null}
-                              {m.id ? (
-                                <>
-                                  <Tip label="Helpful">
-                                    <Button variant="ghost" size="icon" className={cn("h-8 w-8", m.rating === 1 && "text-emerald")} aria-label="Helpful" aria-pressed={m.rating === 1} onClick={() => rate(m, 1)}>
-                                      <ThumbsUp className="h-4 w-4" />
-                                    </Button>
-                                  </Tip>
-                                  <Tip label="Not helpful">
-                                    <Button variant="ghost" size="icon" className={cn("h-8 w-8", m.rating === -1 && "text-danger")} aria-label="Not helpful" aria-pressed={m.rating === -1} onClick={() => rate(m, -1)}>
-                                      <ThumbsDown className="h-4 w-4" />
-                                    </Button>
-                                  </Tip>
-                                </>
-                              ) : null}
+                              <AnswerFeedback key={m.id || m.key} clientId={clientId} messageId={m.id} answer={m.content} />
                             </div>
                           ) : null}
 

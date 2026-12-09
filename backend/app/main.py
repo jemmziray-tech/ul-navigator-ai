@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 
 # make the sibling `ingestion/` package importable when running from backend/
 _ING = Path(__file__).resolve().parents[2] / "ingestion"
@@ -24,7 +24,8 @@ if _ING.exists() and str(_ING) not in sys.path:
 
 from .api import admin, chat, public, exams  # noqa: E402
 from .config import get_settings  # noqa: E402
-from .db import Conversation, Message, QueryLog, init_db, session_scope  # noqa: E402
+from .db import (ContentReport, Conversation, Feedback, Message, QueryLog, init_db,
+                 session_scope)  # noqa: E402
 from .logging_conf import request_id_var, setup_logging  # noqa: E402
 from .security import limiter  # noqa: E402
 
@@ -32,7 +33,7 @@ log = logging.getLogger("app")
 
 
 def purge_expired() -> dict:
-    """Data-retention job: delete conversations and query logs older than RETENTION_DAYS."""
+    """Expire inactive chats, quality logs, ordinary feedback and content reports."""
     s = get_settings()
     cutoff = datetime.now(timezone.utc) - timedelta(days=s.retention_days)
     with session_scope() as db:
@@ -41,7 +42,13 @@ def purge_expired() -> dict:
             db.execute(delete(Message).where(Message.conversation_id.in_(ids)))
             db.execute(delete(Conversation).where(Conversation.id.in_(ids)))
         logs = db.execute(delete(QueryLog).where(QueryLog.created_at < cutoff)).rowcount
-    return {"conversations": len(ids), "query_logs": logs or 0}
+        feedback = db.execute(delete(Feedback).where(or_(
+            Feedback.created_at < cutoff,
+            ~Feedback.message_id.in_(select(Message.id)),
+        ))).rowcount
+        reports = db.execute(delete(ContentReport).where(ContentReport.created_at < cutoff)).rowcount
+    return {"conversations": len(ids), "query_logs": logs or 0,
+            "feedback": feedback or 0, "content_reports": reports or 0}
 
 
 async def _retention_loop():
@@ -100,6 +107,9 @@ def create_app() -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-Frame-Options"] = "DENY"
+        if request.url.path.startswith(("/api/chat", "/api/conversations", "/api/feedback",
+                                        "/api/reports", "/api/admin")):
+            response.headers["Cache-Control"] = "private, no-store"
         if request.url.path not in ("/health",):
             log.info("request", extra={"extra_fields": {
                 "method": request.method, "path": request.url.path,
