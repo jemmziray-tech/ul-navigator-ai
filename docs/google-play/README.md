@@ -2,6 +2,16 @@
 
 Prepared 8 December 2026. This is a reviewable listing and release-preparation record, not evidence that the app has been published or that the hosted service already runs these changes.
 
+## Verified Console progress — 9 December 2026
+
+The developer explicitly approved the app-policy and US export declarations, and **UL Navigator AI** has been created as a free app in Play Console. The signed version **1 (1.0.0)** was accepted and saved as an **internal-testing draft**; it has not been rolled out to testers or published publicly. Play validation reported two warnings: no testers selected and no deobfuscation file. The Android build does not enable code minification.
+
+The Education category, existing public support email and HTTPS website were saved. The sign-in, ads, government-affiliation and financial-feature declarations were saved. Short and full descriptions were saved as a store-listing draft; the listing still needs its visual assets and final review.
+
+The upload key was generated and its encrypted backup and separate password recovery were saved privately outside this repository. All 405 original bundle payload files were verified unchanged after signing, and the signed bundle passed JDK signature verification against the upload certificate. The actual public Play app-signing fingerprints are recorded in [play-signing-certificates.json](./play-signing-certificates.json). All three app-signing fingerprints were set in the production `ANDROID_APP_CERT_SHA256` configuration on Vercel; that configuration is **not live until a new deployment uses the asset-links route**.
+
+The live frontend and backend have not been updated to this branch. Google Cloud Console returned HTTP 403 in the available browser, so the existing backend's deployment and persistence configuration could not be inspected. Keep the release as a draft until deployment, live privacy/reporting behavior, final audience/data declarations, store assets and device testing are resolved. Play Console requires a closed test with at least 12 opted-in testers for 14 continuous days before applying for production access.
+
 ## Listing fields
 
 | Field | Prepared value |
@@ -60,11 +70,13 @@ UL Navigator AI is not an official University of Limerick service and is not end
 
 The established product features are documented in the [main README](../../README.md), [My semester](../my-semester.md), [course finder](../course-finder.md), [grade planner](../grade-planner-and-guidance.md) and [exam grounding](../exam-grounding.md).
 
-The release-readiness changes add a clear **Report answer** action, acknowledgement only after successful storage, retryable failures, and reporting when an answer has no saved conversation ID. For an existing answer, the backend checks the browser's ownership identifier and records the server's answer text. Reports appear with their reason, optional note and expandable answer in the protected administration feedback view.
+The release-readiness changes add a clear **Report answer** action, acknowledgement only after successful storage, retryable failures, and reporting when an answer has no saved conversation ID. For an existing answer, the backend checks the browser's ownership identifier and records the server's answer text. Reports appear with their reason, optional note and expandable answer in the protected administration **Reported answers** view, with pagination independent of ordinary ratings.
 
 `content_reports` is a new table created through the normal application startup; existing tables do not need a column migration. Reports keep an answer copy for safety review even after the original conversation is deleted. The retention job removes reports once they reach the configured retention period. It also removes old ordinary feedback and orphan feedback whose message no longer exists. Deleting a conversation removes its ordinary ratings. The privacy policy explains these distinctions.
 
 The privacy policy also distinguishes the browser-only **Grade Target Planner** from the **QCA calculator on Tools**, which sends entered module codes, credits, grades and inclusion choices to the server for calculation. The calculator does not persist these inputs in the application database or pass them to Gemini. Chat questions, answers, identifiers, quality logs and submitted reports are different data flows; **do not declare that this app collects no data**.
+
+Knowledge Explorer and online tool searches also send search/filter values to the API. The application records request paths, status and duration; deployment access logs may additionally retain request URLs containing search terms. The privacy policy explains that operational records are separate from chat history. Verify production access logging, error reporting and retention before describing search or calculator inputs as ephemeral in the Data safety form. Local processing in the Grade Target Planner, semester workspace and course shortlist remains a separate data flow.
 
 ## Concrete release work still to verify
 
@@ -72,6 +84,9 @@ The privacy policy also distinguishes the browser-only **Grade Target Planner** 
 |---|---|
 | Hosted frontend and API | Deploy the reviewed frontend and backend together, then verify the live reporting endpoint, protected review view, deletion, privacy page and source-backed answers. A local build or repository commit does not update the live service. |
 | Retention configuration | Confirm the deployed `RETENTION_DAYS` value and cleanup operation. The source default is 90 days; it is not proof of the deployed value. No fixed duration has been invented in the public policy. |
+| Operational logging and Data safety | Verify production access-log contents and retention, any enabled `SENTRY_DSN` or other error reporting, and provider processing settings. Account for search terms, browser identifiers and diagnostics as applicable. A calculation that does not write to the application database is not proof that its inputs are processed only in memory throughout the deployed service. |
+| Gemini audience | The Gemini API terms prohibit use in clients directed towards or likely to be accessed by individuals under 18. Confirm that the actual audience and implementation satisfy this condition before launch. The final Play audience declaration and production safeguards remain unverified; this document does not select an audience or establish an age restriction. |
+| Gemini billing for EEA, UK and Switzerland | The Gemini API terms require Paid Services when making API clients available to users in these regions. For Gemini API, verify that the production API key belongs to a Cloud project associated with an active billing account. The presence of an API key alone is insufficient evidence; the deployed billing configuration remains unverified. |
 | Developer review | The developer must actually monitor content reports and use relevant reports to improve filtering/moderation. A stored report does not automatically remove an answer or imply a response deadline. |
 | Signing | Retain the real upload keystore and recovery material securely outside source control. Record the actual Play app-signing SHA-256 fingerprint; it may differ from the upload certificate. |
 | Domain verification | Configure the genuine certificate fingerprint(s) for `com.jemmziray.ulnavigatorai` at the production origin's `/.well-known/assetlinks.json`. An empty statement list or a placeholder cannot establish trust. Confirm public HTTPS 200 JSON with no redirect. |
@@ -90,5 +105,7 @@ Backend tests in `tests/test_feedback.py` cover accepted reports, rejected cross
 
 - [Google Play: AI-generated content](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en-GB) — in-app reporting to the developer and use of reports for moderation.
 - [Google Play: User Data](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) — accessible privacy policy, contact/inquiries, accurate data handling and retention/deletion policy.
+- [Google Play: Data safety guidance](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) — off-device collection, ephemeral processing, service-provider transfers and required/optional collection.
+- [Gemini API Additional Terms of Service](https://aistudio.google.com/docs/terms) — effective 23 March 2026; under-18 API-client restriction and Paid Services requirement for clients available to EEA, UK and Swiss users, including the active Cloud Billing definition.
 - [Chrome: Trusted Web Activities](https://developer.chrome.com/docs/android/trusted-web-activity/) — browser-hosted app model.
 - [Bubblewrap CLI](https://github.com/GoogleChromeLabs/bubblewrap/tree/main/packages/cli) — reproducible Android project and bundle generation.
