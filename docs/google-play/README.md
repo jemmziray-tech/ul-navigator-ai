@@ -12,6 +12,8 @@ The upload key was generated and its encrypted backup and separate password reco
 
 The live frontend and backend have not been updated to this branch. Google Cloud Console returned HTTP 403 in the available browser, so the existing backend's deployment and persistence configuration could not be inspected. Keep the release as a draft until deployment, live privacy/reporting behavior, final audience/data declarations, store assets and device testing are resolved. Play Console requires a closed test with at least 12 opted-in testers for 14 continuous days before applying for production access.
 
+Vercel preview builds intentionally have no working AI or backend: `frontend/vercel.json` sets `BACKEND_URL=https://ul-navigator-preview.invalid` and `NEXT_PUBLIC_API_URL=/backend` only when `VERCEL_ENV=preview`. Production and development builds retain their existing environment settings. These previews support isolated UI inspection; they do not establish that chat, reporting or other backend features work. Production deployment remains blocked by the Google Cloud Console HTTP 403 above.
+
 ## Listing fields
 
 | Field | Prepared value |

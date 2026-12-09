@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "npm ci",
-  "buildCommand": "npm run build"
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ]; then BACKEND_URL=https://ul-navigator-preview.invalid NEXT_PUBLIC_API_URL=/backend npm run build; else npm run build; fi"
 }
